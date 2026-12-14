@@ -1,0 +1,51 @@
+################################################################################
+## Xiaomi Pad 6 Pro (liuqin, SM8475 / cape / waipio family)
+##
+## Builds the kernel from the stock liuqin config
+## (arch/arm64/configs/liuqin_defconfig) instead of gki_defconfig plus the
+## waipio_GKI.config fragment.
+
+################################################################################
+## Inheriting configs from ACK
+. ${ROOT_DIR}/common/build.config.common
+. ${ROOT_DIR}/common/build.config.aarch64
+
+################################################################################
+## Variant setup
+MSM_ARCH=liuqin
+VARIANTS=(gki)
+[ -z "${VARIANT}" ] && VARIANT=gki
+
+if [ -e "${ROOT_DIR}/msm-kernel" -a "${KERNEL_DIR}" = "common" ]; then
+	KERNEL_DIR="msm-kernel"
+fi
+
+BOOT_IMAGE_HEADER_VERSION=4
+BASE_ADDRESS=0x80000000
+PAGE_SIZE=4096
+BUILD_VENDOR_DLKM=1
+SUPER_IMAGE_SIZE=0x10000000
+TRIM_UNUSED_MODULES=1
+
+MODULES_LIST_ORDER="1"
+[ -z "${DT_OVERLAY_SUPPORT}" ] && DT_OVERLAY_SUPPORT=1
+
+if [ "${KERNEL_CMDLINE_CONSOLE_AUTO}" != "0" ]; then
+	KERNEL_VENDOR_CMDLINE+=' console=ttyMSM0,115200n8 earlycon msm_geni_serial.con_enabled=1'
+fi
+
+################################################################################
+## Inheriting MSM configs
+. ${KERNEL_DIR}/build.config.msm.common
+. ${KERNEL_DIR}/build.config.msm.gki
+
+################################################################################
+## liuqin overrides (must stay AFTER the includes above)
+# The stock config is already complete: do not merge the waipio fragment.
+DEFCONFIG="liuqin_defconfig"
+DEFCONFIG_FRAGMENTS=""
+
+# This tree is the kernel being built, so no mixed build against common/.
+unset GKI_BUILD_CONFIG
+unset GKI_SKIP_IF_VERSION_MATCHES
+unset GKI_SKIP_CP_KERNEL_HDR
